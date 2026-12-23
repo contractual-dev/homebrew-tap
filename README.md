@@ -1,8 +1,8 @@
 # Contractual Homebrew tap
 
-This tap distributes the standalone [Contractual](https://contractual.dev) CLI for macOS and Linux (ARM64 and AMD64). Installation requires a release listed in `distribution.tsv`. No formula is available until a verified native release has been promoted and its formula PR has passed CI.
+This tap distributes the standalone [Contractual](https://contractual.dev) CLI for macOS and Linux (ARM64 and AMD64). Installation requires a release listed in `distribution.tsv`. The first promoted native beta is `0.2.0-beta.0`.
 
-After promotion, Homebrew users can install, upgrade or remove Contractual using the following commands.
+Install, upgrade or remove Contractual using the following commands.
 
 ```sh
 brew install contractual-dev/tap/contractual

@@ -1,0 +1,58 @@
+name: Homebrew tap CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  install:
+    name: Install and test (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify manifest and install each promoted formula
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          fi
+          brew --version
+          test "$(head -n1 distribution.tsv)" = '# contractual-distribution-v1'
+          stable=$(awk -F '\t' '$1 == "stable" { print $2 }' distribution.tsv)
+          beta=$(awk -F '\t' '$1 == "beta" { print $2 }' distribution.tsv)
+          test -n "$stable"
+          test -n "$beta"
+          primary="$stable"
+          if [[ "$primary" == '-' ]]; then primary="$beta"; fi
+          if [[ "$primary" == '-' ]]; then
+            test ! -e Formula/contractual.rb
+            test ! -e Formula/contractual-beta.rb
+            echo 'No promoted release yet.'
+            exit 0
+          fi
+          test -e Formula/contractual.rb
+          brew tap contractual-dev/tap "$GITHUB_WORKSPACE"
+          for formula in contractual contractual-beta; do
+            expected="$primary"
+            if [[ "$formula" == contractual-beta ]]; then expected="$beta"; fi
+            if [[ "$expected" == '-' ]]; then
+              test ! -e "Formula/$formula.rb"
+              continue
+            fi
+            ruby -c "Formula/$formula.rb"
+            brew install "contractual-dev/tap/$formula"
+            test "$(contractual --version)" = "$expected"
+            brew test "contractual-dev/tap/$formula"
+            brew uninstall "contractual-dev/tap/$formula"
+          done

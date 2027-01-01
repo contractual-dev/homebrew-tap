@@ -40,19 +40,17 @@ class ContractualBeta < Formula
     (testpath/"order.schema.json").write <<~JSON
       {"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}
     JSON
-    system bin/"contractual", "project", "init", "--path", "order.schema.json", "--name", "orders", "--yes", "--initial-version", "1.0.0"
+    system bin/"contractual", "init", "--yes", "--initial-version", "1.0.0"
     assert_path_exists testpath/"contractual.yaml"
-    assert_match "1.0.0", (testpath/".contractual/contracts/orders/version.json").read
-    assert_match "orders: initial", (testpath/".contractual/changesets/initial-orders.md").read
-    refute (testpath/".contractual/snapshots").exist?
-    system bin/"contractual", "contract", "lint", "orders"
-    system "git", "init", "-q", "-b", "main"
-    system "git", "add", "."
-    system "git", "-c", "user.name=Example", "-c", "user.email=test@example.invalid", "commit", "-qm", "Register Orders"
+    system bin/"contractual", "lint"
+    assert_match "no changes", shell_output("#{bin}/contractual diff")
     File.write(testpath/"order.schema.json", <<~JSON)
       {"type":"object","properties":{"id":{"type":"number"}},"required":["id"]}
     JSON
-    assert_match "major", shell_output("#{bin}/contractual contract diff orders --since main")
-    shell_output("#{bin}/contractual contract breaking orders --since main", 1)
+    shell_output("#{bin}/contractual breaking", 1)
+    system bin/"contractual", "changeset"
+    assert_match "2.0.0", shell_output("#{bin}/contractual version --yes --json")
+    assert_match "2.0.0", (testpath/".contractual/versions.json").read
+    assert_match "no changes", shell_output("#{bin}/contractual diff")
   end
 end
